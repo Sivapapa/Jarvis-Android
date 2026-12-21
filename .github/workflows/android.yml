@@ -1,4 +1,5 @@
 
+
 name: Build Jarvis Android APK
 
 on:
@@ -6,43 +7,54 @@ on:
 
 jobs:
   build:
+    name: Build Standalone Jarvis APK
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Install Node.js
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
+      # 3. Install Java
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
+      # 4. Extract Android source
       - name: Extract source
-        run: unzip Jarvis-OnDevice-AI-Ready-Source.zip -d source
+        run: |
+          unzip Jarvis-OnDevice-AI-Ready-Source.zip -d source
 
+      # 5. Install dependencies
       - name: Install dependencies
         working-directory: source/jarvis-android
         run: npm install --no-audit --no-fund
 
+      # 6. Generate native Android project
       - name: Generate Android project
         working-directory: source/jarvis-android
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build APK
+      # 7. Build standalone release APK
+      - name: Build Release APK
         working-directory: source/jarvis-android/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew clean assembleRelease
 
-      - name: Upload APK
+      # 8. Upload APK
+      - name: Upload Jarvis APK
         uses: actions/upload-artifact@v4
         with:
           name: Jarvis-Android-APK
-          path: source/jarvis-android/android/app/build/outputs/apk/debug/*.apk
+          path: source/jarvis-android/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+          retention-days: 30
